@@ -70,7 +70,7 @@
         content = Text(messages(s"countryCode.${e.message}"))
       )),
       classes = "govuk-!-width-two-thirds",
-      attributes = Map("autocomplete" -> "country")
+      attributes = Map("autocomplete" -> "country", "aria-labelledby" -> "countryCode")
   ).asAccessibleAutocomplete(Some(AccessibleAutocomplete(
         showAllValues = true,
         autoSelect = true,
