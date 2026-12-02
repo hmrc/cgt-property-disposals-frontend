@@ -21,7 +21,6 @@ import cats.instances.string.*
 import cats.syntax.eq.*
 import play.api.data.Forms.nonEmptyText
 import play.api.data.Mapping
-import play.api.data.validation.Constraints
 import play.api.libs.functional.syntax.*
 import play.api.libs.json.Format
 
@@ -43,7 +42,9 @@ object Email {
 
   val mapping: Mapping[Email] =
     nonEmptyText
-      .verifying(Constraints.maxLength(emailMaxLength))
       .transform[Email](s => Email(s), _.value)
-      .verifying("invalid", e => emailRegex.test(e.value))
+      .verifying(
+        "invalid",
+        e => e.value.length <= emailMaxLength && emailRegex.test(e.value)
+      )
 }

@@ -81,7 +81,7 @@ class EmailSpec extends AnyWordSpec with Matchers {
       )
 
       result.hasErrors                    shouldBe true
-      result.errors("email").map(_.message) should contain("error.maxLength")
+      result.errors("email").map(_.message) should contain("invalid")
     }
   }
 }
