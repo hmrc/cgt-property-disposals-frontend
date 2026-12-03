@@ -93,36 +93,32 @@
  <span class="govuk-caption-xl">@messages(addressJourneyType.captionMessageKey())</span>
 
  @formWrapper(submit) {
-   @govukRadios(Radios(
-     fieldset = Some(Fieldset(
-       legend = Some(Legend(
-         content = Text(title),
-         classes = "govuk-fieldset__legend--xl",
-         isPageHeading = true
-       ))
-     )),
-   ))
 
-     <p class="govuk-body">
-         <a class="govuk-link" href="@{enterUkAddress.url}">@messages("address.manual.linkText")</a>
-     </p>
-
-     @govukRadios(Radios(
-         name = key,
-         items = addresses.zipWithIndex.map { case (option, index) =>
-             RadioItem(
-                 content = HtmlContent(addressDisplay(option, Line)),
-                 value = Some(index.toString),
-                 checked = form.value.map(addresses.indexOf(_)).contains(index)
-             )
-         },
-         errorMessage = form.error(key).map(e =>
-             ErrorMessage(
-                 content = Text(messages(s"$key${journeyErrorKey.stripSuffix(".")}${userKey.stripSuffix(".")}.${e.message}"))
-             )
-         )
-     ))
-
+    <fieldset class ="govuk-fieldset">
+        <legend class="govuk-fieldset__legend govuk-fieldset__legend--xl">
+            <h1 class="govuk-fieldset__heading">
+                @title
+            </h1>
+        </legend>
+        <p class="govuk-body">
+            <a class="govuk-link" href="@{enterUkAddress.url}">@messages("address.manual.linkText")</a>
+        </p>
+        @govukRadios(Radios(
+            name = key,
+            items = addresses.zipWithIndex.map { case (option, index) =>
+            RadioItem(
+                content = HtmlContent(addressDisplay(option, Line)),
+                value = Some(index.toString),
+                checked = form.value.map(addresses.indexOf(_)).contains(index)
+                )
+            },
+            errorMessage = form.error(key).map(e =>
+            ErrorMessage(
+                content = Text(messages(s"$key${journeyErrorKey.stripSuffix(".")}${userKey.stripSuffix(".")}.${e.message}"))
+                )
+            )
+        ))
+    </fieldset>
 
    @govukButton(Button(
      attributes = Map("id" -> "submitButton","data-prevent-double-click"->"true"),
