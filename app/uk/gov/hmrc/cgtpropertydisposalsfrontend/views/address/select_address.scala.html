@@ -33,6 +33,7 @@
   addressDisplay: uk.gov.hmrc.cgtpropertydisposalsfrontend.views.html.components.address_display_govuk,
   returnToSummaryLink: uk.gov.hmrc.cgtpropertydisposalsfrontend.views.html.components.return_to_summary_link_govuk,
   govukRadios: GovukRadios,
+  govukFieldset: GovukFieldset,
   govukButton: GovukButton
 )
 
@@ -93,20 +94,20 @@
  <span class="govuk-caption-xl">@messages(addressJourneyType.captionMessageKey())</span>
 
  @formWrapper(submit) {
-
-    <fieldset class ="govuk-fieldset">
+<div class="govuk-form-group">
+    <fieldset class="govuk-fieldset">
         <legend class="govuk-fieldset__legend govuk-fieldset__legend--xl">
             <h1 class="govuk-fieldset__heading">
                 @title
-            </h1>
-        </legend>
+            </h1></legend>
+        <div class="govuk-radios" data-module="govuk-radios" data-govuk-radios-init=""></div>
         <p class="govuk-body">
             <a class="govuk-link" href="@{enterUkAddress.url}">@messages("address.manual.linkText")</a>
         </p>
         @govukRadios(Radios(
             name = key,
             items = addresses.zipWithIndex.map { case (option, index) =>
-            RadioItem(
+                RadioItem(
                 content = HtmlContent(addressDisplay(option, Line)),
                 value = Some(index.toString),
                 checked = form.value.map(addresses.indexOf(_)).contains(index)
@@ -114,18 +115,17 @@
             },
             errorMessage = form.error(key).map(e =>
             ErrorMessage(
-                content = Text(messages(s"$key${journeyErrorKey.stripSuffix(".")}${userKey.stripSuffix(".")}.${e.message}"))
-                )
+            content = Text(messages(s"$key${journeyErrorKey.stripSuffix(".")}${userKey.stripSuffix(".")}.${e.message}"))
+            )
             )
         ))
     </fieldset>
-
+</div>
    @govukButton(Button(
      attributes = Map("id" -> "submitButton","data-prevent-double-click"->"true"),
      content = Text(messages(if(isAmend) "button.continue" else if(addressJourneyType.showReturnToSummaryLink()) "button.saveAndContinue" else "button.continue"))
    ))
  }
 
-  @returnToSummaryLink(addressJourneyType.showReturnToSummaryLink())
-
+@returnToSummaryLink(addressJourneyType.showReturnToSummaryLink())
 }
