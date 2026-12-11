@@ -4187,7 +4187,7 @@ supporting-evidence.upload.li11=Cod Adnabod y Banc (BIC, a elwir hefyd yn god SW
 supporting-evidence.upload.li12=enw’r cyfrif
 supporting-evidence.upload.thereIsProblem=Mae yna broblem
 supporting-evidence.upload.duplicateFileName=Rhaid i bob dogfen gael enw ffeil unigryw
-supporting-evidence.upload.pendingUploadRefExists=Mae uwchlwytho dogfen eisoes ar y gweill mewn tab arall. Cwblhewch hynny cyn dechrau uwchlwytho dogfen newydd.
+supporting-evidence.upload.pendingUploadRefExists=Mae’r broses o uwchlwytho dogfen yn digwydd ar hyn o bryd mewn tab arall yn y porwr. Cwblhewch yr uwchlwythiad cyn dechrau ar un newydd.
 
 file.error.required=Dewiswch ffeil sy''n cynnwys eich tystiolaeth ategol
 
