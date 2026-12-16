@@ -19,6 +19,7 @@ package uk.gov.hmrc.cgtpropertydisposalsfrontend.controllers.returns
 import cats.data.EitherT
 import cats.instances.future.*
 import com.google.inject.{Inject, Singleton}
+import play.api.Configuration
 import play.api.i18n.{Lang, Messages}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.config.{ErrorHandler, ViewConfig}
@@ -45,6 +46,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 
 import java.util.Base64
+import scala.concurrent.duration.FiniteDuration
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
@@ -53,6 +55,7 @@ class CheckAllAnswersAndSubmitController @Inject() (
   val sessionDataAction: SessionDataAction,
   val sessionStore: SessionStore,
   val errorHandler: ErrorHandler,
+  configuration: Configuration,
   returnsService: ReturnsService,
   paymentsService: PaymentsService,
   furtherReturnCalculationEligibilityUtil: FurtherReturnCalculationEligibilityUtil,
@@ -69,6 +72,8 @@ class CheckAllAnswersAndSubmitController @Inject() (
     with Logging {
 
   private val explicitEnglishMessage: Messages = messagesApi.preferred(Seq(Lang("en")))
+  private val s3UrlExpirySeconds               =
+    configuration.get[FiniteDuration]("microservice.services.upscan-initiate.s3-url-expiry-duration").toSeconds
 
   private def withFurtherReturnCalculationEligibilityCheck(fillingOutReturn: FillingOutReturn)(
     f: Option[FurtherReturnCalculationEligibility] => Future[Result]
@@ -119,6 +124,8 @@ class CheckAllAnswersAndSubmitController @Inject() (
                 .checkYourAnswers(hasDuplicateFileNameError = true)
             )
           )
+        } else if (S3UploadExpiry.hasExpiredFiles(fillingOutReturn.draftReturn, s3UrlExpirySeconds)) {
+          Future.successful(Redirect(routes.TaskListController.taskList()))
         } else {
           withGeneratedCGTReference(completeReturn) { updatedCompleteReturn =>
             withFurtherReturnCalculationEligibilityCheck(fillingOutReturn) {
