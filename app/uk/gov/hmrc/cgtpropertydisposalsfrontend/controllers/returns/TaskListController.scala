@@ -28,7 +28,7 @@ import uk.gov.hmrc.cgtpropertydisposalsfrontend.models.JourneyStatus.FillingOutR
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.models.returns.SupportingEvidenceAnswers.IncompleteSupportingEvidenceAnswers
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.models.returns.YearToDateLiabilityAnswers.{CalculatedYTDAnswers, NonCalculatedYTDAnswers}
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.models.returns._
-import uk.gov.hmrc.cgtpropertydisposalsfrontend.models.{Error, TimeUtils}
+import uk.gov.hmrc.cgtpropertydisposalsfrontend.models.Error
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.repos.SessionStore
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.services.returns.ReturnsService
 import uk.gov.hmrc.cgtpropertydisposalsfrontend.util.Logging._
@@ -37,7 +37,6 @@ import uk.gov.hmrc.cgtpropertydisposalsfrontend.views.html.returns.{tasklist => 
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 
-import java.time.LocalDateTime
 import scala.concurrent.duration.FiniteDuration
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -198,7 +197,7 @@ class TaskListController @Inject() (
       )
       .flatMap { answers =>
         val supportingEvidence = answers.fold(_.evidences, _.evidences)
-        supportingEvidence.filter(f => fileHasExpired(f.uploadedOn)) match {
+        supportingEvidence.filter(f => S3UploadExpiry.hasExpired(f.uploadedOn, s3UrlExpirySeconds)) match {
           case h :: t => Some(NonEmptyList(h, t) -> answers)
           case Nil    => None
         }
@@ -224,10 +223,8 @@ class TaskListController @Inject() (
         }
 
         mandatoryEvidence
-          .filter(m => fileHasExpired(m.uploadedOn))
+          .filter(m => S3UploadExpiry.hasExpired(m.uploadedOn, s3UrlExpirySeconds))
           .map(_ -> answers)
       }
 
-  private def fileHasExpired(createdOnTimestamp: LocalDateTime) =
-    createdOnTimestamp.plusSeconds(s3UrlExpirySeconds).isBefore(TimeUtils.now())
 }

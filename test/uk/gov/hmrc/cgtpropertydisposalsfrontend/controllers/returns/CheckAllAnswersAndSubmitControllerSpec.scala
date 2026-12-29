@@ -1244,10 +1244,19 @@ class CheckAllAnswersAndSubmitControllerSpec
         controller.checkAllAnswersSubmit()(FakeRequest())
 
       val (completeReturn, hasAttachments) = {
-        val r              = sample[CompleteSingleDisposalReturn].copy(
+        val sampledReturn  = sample[CompleteSingleDisposalReturn]
+        val uploadedOn     = TimeUtils.now()
+        val r              = sampledReturn.copy(
           triageAnswers = sample[CompleteSingleDisposalTriageAnswers]
             .copy(individualUserType = None),
-          representeeAnswers = None
+          representeeAnswers = None,
+          yearToDateLiabilityAnswers = sampledReturn.yearToDateLiabilityAnswers.fold(
+            n => Left(n.copy(mandatoryEvidence = n.mandatoryEvidence.map(_.copy(uploadedOn = uploadedOn)))),
+            c => Right(c.copy(mandatoryEvidence = c.mandatoryEvidence.map(_.copy(uploadedOn = uploadedOn))))
+          ),
+          supportingDocumentAnswers = sampledReturn.supportingDocumentAnswers.copy(
+            evidences = sampledReturn.supportingDocumentAnswers.evidences.map(_.copy(uploadedOn = uploadedOn))
+          )
         )
         val hasAttachments =
           r.supportingDocumentAnswers.evidences.nonEmpty || r.yearToDateLiabilityAnswers
@@ -1392,6 +1401,39 @@ class CheckAllAnswersAndSubmitControllerSpec
       )
 
       behave like incompleteSingleDisposalJourneyBehaviour(() => performAction(), completeDraftReturnNoRepresentee)
+
+      "redirect to the task list when an upload has expired" when {
+        "supporting evidence has expired" in {
+          val expiredEvidence = sample[SupportingEvidence].copy(uploadedOn = TimeUtils.now().minusDays(6))
+          val draftReturn     = completeDraftReturnNoRepresentee.copy(
+            supportingEvidenceAnswers = Some(CompleteSupportingEvidenceAnswers(true, List(expiredEvidence)))
+          )
+
+          inSequence {
+            mockAuthWithNoRetrievals()
+            mockGetSession(sessionWithJourney(completeFillingOutReturnNoRepresentee.copy(draftReturn = draftReturn)))
+          }
+
+          checkIsRedirect(performAction(), routes.TaskListController.taskList())
+        }
+
+        "mandatory evidence has expired" in {
+          val expiredEvidence = sample[MandatoryEvidence].copy(uploadedOn = TimeUtils.now().minusDays(6))
+          val ytdAnswers      = completeDraftReturnNoRepresentee.yearToDateLiabilityAnswers.map {
+            case answers: CompleteNonCalculatedYTDAnswers => answers.copy(mandatoryEvidence = Some(expiredEvidence))
+            case answers: CompleteCalculatedYTDAnswers    => answers.copy(mandatoryEvidence = Some(expiredEvidence))
+            case answers                                  => answers
+          }
+          val draftReturn     = completeDraftReturnNoRepresentee.copy(yearToDateLiabilityAnswers = ytdAnswers)
+
+          inSequence {
+            mockAuthWithNoRetrievals()
+            mockGetSession(sessionWithJourney(completeFillingOutReturnNoRepresentee.copy(draftReturn = draftReturn)))
+          }
+
+          checkIsRedirect(performAction(), routes.TaskListController.taskList())
+        }
+      }
 
       "redirect to supporting evidence without submitting" when {
         "an existing draft contains duplicate attachment filenames" in {
