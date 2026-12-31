@@ -688,7 +688,7 @@ class SupportingEvidenceControllerSpec
           )
         }
 
-        "there is an error redirect for a different upload" in {
+        "there is an error redirect for a different upload and the pending upload is preserved" in {
           val uploadReference = sample[UploadReference]
           val upscanUpload    = sample[UpscanUpload].copy(uploadReference = uploadReference)
           val (session, _, _) = sessionWithSingleDisposalState(None, Some(uploadReference))
@@ -703,13 +703,27 @@ class SupportingEvidenceControllerSpec
             controller.handleUpscanErrorRedirect()(
               FakeRequest(GET, routes.SupportingEvidenceController.handleUpscanErrorRedirect().url + "?key=old-upload")
             ),
-            routes.SupportingEvidenceController.documentDidNotUpload()
+            routes.SupportingEvidenceController.uploadSupportingEvidence()
           )
         }
 
-        "the error redirect has no key" in {
+        "the error redirect has no key and an upload is pending" in {
           val uploadReference = sample[UploadReference]
           val (session, _, _) = sessionWithSingleDisposalState(None, Some(uploadReference))
+
+          inSequence {
+            mockAuthWithNoRetrievals()
+            mockGetSession(session)
+          }
+
+          checkIsRedirect(
+            controller.handleUpscanErrorRedirect()(FakeRequest()),
+            routes.SupportingEvidenceController.uploadSupportingEvidence()
+          )
+        }
+
+        "the error redirect has no key and no upload is pending" in {
+          val (session, _, _) = sessionWithSingleDisposalState(None)
 
           inSequence {
             mockAuthWithNoRetrievals()
@@ -1985,7 +1999,7 @@ class SupportingEvidenceControllerSpec
 
       "When Key is not passed by upscan" when {
 
-        "show the upload failed page without clearing the pending upload" in {
+        "return to the upload page without clearing the pending upload" in {
 
           val uploadReference = sample[UploadReference]
 
@@ -2004,7 +2018,7 @@ class SupportingEvidenceControllerSpec
 
           checkIsRedirect(
             performAction(),
-            routes.SupportingEvidenceController.documentDidNotUpload()
+            routes.SupportingEvidenceController.uploadSupportingEvidence()
           )
         }
       }
@@ -2042,7 +2056,7 @@ class SupportingEvidenceControllerSpec
 
       "When the key does not match the initiated upload" when {
 
-        "show the upload failed page without clearing the pending upload" in {
+        "return to the upload page without clearing the pending upload" in {
 
           val uploadReference = sample[UploadReference]
           val key             = "anyKey"
@@ -2067,7 +2081,7 @@ class SupportingEvidenceControllerSpec
 
           checkIsRedirect(
             performAction(Some(key)),
-            routes.SupportingEvidenceController.documentDidNotUpload()
+            routes.SupportingEvidenceController.uploadSupportingEvidence()
           )
         }
       }
