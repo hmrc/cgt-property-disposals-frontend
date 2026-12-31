@@ -355,20 +355,27 @@ class SupportingEvidenceController @Inject() (
         (request.getQueryString("key"), fillingOutReturn.draftReturn.pendingUploadRef) match {
           case (Some(key), Some(uploadReference)) =>
             val result = for {
-              upscanUpload <- upscanService.getUpscanUpload(uploadReference)
-              _            <- if (upscanUpload.upscanUploadMeta.reference == key)
-                                updatePendingUploadReference(fillingOutReturn, None)
-                              else
-                                EitherT.rightT[Future, Error](())
-            } yield ()
+              upscanUpload           <- upscanService.getUpscanUpload(uploadReference)
+              keyMatchesPendingUpload = upscanUpload.upscanUploadMeta.reference == key
+              _                      <- if (keyMatchesPendingUpload)
+                                          updatePendingUploadReference(fillingOutReturn, None)
+                                        else
+                                          EitherT.rightT[Future, Error](())
+            } yield keyMatchesPendingUpload
 
             result.fold(
               { e =>
                 logger.warn("could not handle upscan error redirect", e)
                 errorHandler.errorResult()
               },
-              _ => Redirect(routes.SupportingEvidenceController.documentDidNotUpload())
+              keyMatchesPendingUpload =>
+                if (keyMatchesPendingUpload)
+                  Redirect(routes.SupportingEvidenceController.documentDidNotUpload())
+                else
+                  Redirect(routes.SupportingEvidenceController.uploadSupportingEvidence())
             )
+          case (_, Some(_))                       =>
+            Redirect(routes.SupportingEvidenceController.uploadSupportingEvidence())
           case _                                  =>
             Redirect(routes.SupportingEvidenceController.documentDidNotUpload())
         }
@@ -410,8 +417,10 @@ class SupportingEvidenceController @Inject() (
                   if (upscanUpload.upscanUploadMeta.reference == key)
                     Redirect(routes.SupportingEvidenceController.scanProgress())
                   else
-                    Redirect(routes.SupportingEvidenceController.documentDidNotUpload())
+                    Redirect(routes.SupportingEvidenceController.uploadSupportingEvidence())
               )
+          case (_, Some(_))                       =>
+            Redirect(routes.SupportingEvidenceController.uploadSupportingEvidence())
           case _                                  =>
             Redirect(routes.SupportingEvidenceController.documentDidNotUpload())
         }
